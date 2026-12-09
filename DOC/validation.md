@@ -9,7 +9,7 @@ Không dùng `train_test_split` xáo trộn, vì với chuỗi thời gian việ
 | Tập | Thời gian | Số tuần | Dùng để |
 |---|---|---:|---|
 | Train | 03/01/2020 → 27/12/2024 | 261 | Ước lượng tham số; phân rã STL; xây tập huấn luyện XGBoost |
-| Validation | 03/01/2025 → 26/12/2025 | 52 | Chọn cấu hình ARIMA, SARIMA; theo dõi STL-XGBoost |
+| Validation | 03/01/2025 → 26/12/2025 | 52 | Chọn cấu hình ARIMA, SARIMA; đánh giá STL-XGBoost |
 | Test | 02/01/2026 → 22/05/2026 | 21 | Báo cáo kết quả cuối, **không** dùng để chọn bất cứ thứ gì |
 
 ![Chia tập](../NoteBook/images/02_chia_tap.png)
@@ -29,7 +29,7 @@ Ba tập ứng với ba tình huống thị trường khác nhau:
 | ARIMA | d | Kiểm định ADF trên **Train** |
 | | (p, q) | Dò 16 cấu hình, fit trên Train, chọn RMSE thấp nhất trên **Validation** |
 | SARIMA | (P, D, Q) | Dò 5 cấu hình, fit trên Train, chọn RMSE thấp nhất trên **Validation** |
-| STL-XGBoost | 9 siêu tham số | Cố định theo kinh nghiệm; Validation chỉ dùng để báo cáo. Chưa tinh chỉnh |
+| STL-XGBoost | 10 siêu tham số | Chọn thủ công, không dò lưới. Validation dùng để đối chiếu, Test chỉ báo cáo |
 
 AIC trên Train chỉ để tham khảo, không dùng để chọn, vì AIC đo độ khớp trong mẫu còn mục tiêu là sai số ngoài mẫu.
 
@@ -52,7 +52,7 @@ sequenceDiagram
 | Mô hình | Cách cập nhật lịch sử | Huấn luyện lại? |
 |---|---|---|
 | ARIMA, SARIMA | `res.append(y_new, refit=False)`: cập nhật trạng thái, giữ nguyên hệ số | Không |
-| STL-XGBoost | Thêm giá thực tế vào `history`, phân rã STL lại, tính đặc trưng mới | Không |
+| STL-XGBoost | Thêm giá và ngoại sinh thực tế vào lịch sử, phân rã STL lại, tính đặc trưng mới, dự báo Δy rồi cộng giá tuần trước | Không (có tùy chọn `refit_every`, chưa dùng) |
 
 Cả ba mô hình dùng cùng cơ chế nên chỉ số so sánh được với nhau.
 
@@ -62,8 +62,8 @@ Cả ba mô hình dùng cùng cơ chế nên chỉ số so sánh được với 
 |---|---|
 | Thống kê điền khuyết lấy từ toàn bộ dữ liệu | Chỉ dùng trung vị của tập Train |
 | Biến `domestic_london_price_gap_vnd_kg` tính từ giá mục tiêu | Loại khỏi tập biến đầu vào |
-| STL dùng LOESS hai phía, nhìn được cả tương lai | STL cho mẫu tuần t chỉ chạy trên `y[:t]` (`build_causal_dataset`, `make_stl_features`) |
-| Giá trễ, trung bình trượt dùng dữ liệu tuần t | Tất cả tính trên lịch sử đến t−1 |
+| STL dùng LOESS hai phía, nhìn được cả tương lai | STL cho mẫu tuần t chỉ chạy trên `y[:t]` (`build_diff_causal_dataset`, `make_diff_stl_features`) |
+| Thay đổi giá trễ, giá trừ trung bình trượt dùng dữ liệu tuần t | Tất cả tính trên lịch sử đến t−1; nhãn Δy_t chỉ dùng để huấn luyện |
 | Chọn cấu hình bằng Test | Mọi lựa chọn chỉ dựa vào Train và Validation |
 | Kết quả phụ thuộc ngẫu nhiên | `random_state = 42` cho XGBoost |
 
@@ -72,4 +72,4 @@ Cả ba mô hình dùng cùng cơ chế nên chỉ số so sánh được với 
 ## 5. Tái lập kết quả
 
 - Chạy lại toàn bộ notebook cho cùng bảng kết quả trên macOS (Python 3.13, statsmodels 0.15, xgboost 3.4) và Google Colab.
-- ARIMA, SARIMA tái lập chính xác. STL-XGBoost có thể lệch rất nhỏ giữa phiên bản `xgboost` khác nhau do phép toán dấu phẩy động, không đổi kết luận.
+- ARIMA, SARIMA tái lập chính xác. STL-XGBoost lệch nhỏ giữa máy do phiên bản `xgboost` (Test MAE 1.249 trên máy này, 1.273 trên máy khác), không đổi kết luận.

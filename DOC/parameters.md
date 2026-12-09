@@ -17,7 +17,7 @@ Ba loại "con số" xuất hiện trong ba mô hình, khác nhau về ai quyế
 | Mức ý nghĩa ADF | α = 0,05 | Chọn bậc sai phân d | p chuỗi gốc = 0,996 > 0,05 → không dừng; p sai phân = 0,000 < 0,05 → dừng → **d = 1** |
 | Tiêu chí chọn cấu hình | RMSE trên Validation thấp nhất | ARIMA, SARIMA | Chọn (1,1,0) và (0,0,1,52) |
 | Mức ý nghĩa hệ số | p < 0,05 | Đọc summary ARIMA, SARIMA | `ma.S.L52` p = 0,36 → không có ý nghĩa |
-| Số tuần lịch sử tối thiểu cho STL | 2 × period = 104 | `make_stl_features` | Tập huấn luyện XGBoost bắt đầu từ tuần 104 → 157 mẫu |
+| Số tuần lịch sử tối thiểu cho STL | 2 × period = 104 | `make_diff_stl_features` | Tập huấn luyện XGBoost bắt đầu từ tuần 104 → 157 mẫu |
 | Nội suy khoảng trống | ≤ 2 tuần | `to_weekly` | Tuần thiếu dài hơn bị bỏ |
 | Mốc chia tập | 01/01/2025 và 01/01/2026 | `split_by_time` | 261 / 52 / 21 tuần |
 
@@ -101,80 +101,88 @@ Phương trình: Δy_t = φ₁ · Δy_{t−1} + ε_t + Θ₁ · ε_{t−52}
 
 ## 4. STL-XGBoost
 
-### 4.1 Siêu tham số của STL
+Mô hình dự báo **mức thay đổi giá** Δy_t = y_t − y_{t−1} rồi cộng vào giá tuần trước.
+
+### 4.1 Siêu tham số của STL và đặc trưng
 
 | Siêu tham số | Giá trị | Ý nghĩa |
 |---|---:|---|
 | `period` | 52 | Chu kỳ mùa vụ (tuần) |
 | `robust` | True | Dùng trọng số robustness, giảm ảnh hưởng của điểm bất thường lên trend và seasonal |
-| Số điểm ngoại suy trend | 13 | Hồi quy tuyến tính trên 13 tuần cuối của trend để lấy `trend_forecast` |
+| Số điểm tính độ dốc trend | 13 | Hồi quy tuyến tính trên 13 tuần cuối của trend để lấy `trend_slope_13` |
+| Cửa sổ thay đổi trend | 4 | `trend_chg_4` = trend[t−1] − trend[t−5] |
 | Độ trễ phần dư | 1, 4, 52 | `resid_lag_*` |
-| Độ trễ giá | 1, 2, 4, 13, 26, 52 | `price_lag_*` |
-| Cửa sổ trung bình trượt | 4, 13, 52 | `price_roll_mean_*` |
+| Độ trễ thay đổi giá | 1, 2, 4, 13 | `price_diff_lag_*` |
+| Cửa sổ trung bình trượt | 4, 13, 52 | `price_minus_ma_*` = y[t−1] − trung bình cửa sổ |
+| Cửa sổ thay đổi giá London | 1, 4 | `london_vnd_chg_1w`, `london_vnd_chg_4w` |
 | `start_pos` | 104 | Mẫu huấn luyện đầu tiên, cần ≥ 2 chu kỳ lịch sử |
 
 ### 4.2 Siêu tham số của XGBoost
 
 | Siêu tham số | Giá trị | Vai trò | Tác dụng chống quá khớp |
 |---|---:|---|---|
-| `n_estimators` | 500 | Số cây (số vòng boosting) | Nhiều cây hơn → khớp hơn; nên kết hợp early stopping |
-| `max_depth` | 3 | Độ sâu tối đa mỗi cây | Nhỏ → cây đơn giản, ít quá khớp |
-| `learning_rate` (η) | 0,03 | Hệ số co mỗi cây đóng góp | Nhỏ → học chậm, ổn định hơn |
-| `subsample` | 0,85 | Tỷ lệ mẫu ngẫu nhiên cho mỗi cây | < 1 giảm phương sai |
-| `colsample_bytree` | 0,85 | Tỷ lệ đặc trưng cho mỗi cây | < 1 giảm phụ thuộc vào vài đặc trưng |
+| `n_estimators` | 52 | Số cây (số vòng boosting) | Ít cây → mô hình đơn giản |
+| `max_depth` | 2 | Độ sâu tối đa mỗi cây (≤ 4 lá) | Nhỏ → cây đơn giản, ít quá khớp |
+| `min_child_weight` | 10 | Tổng Hessian tối thiểu ở một lá | Lá phải có đủ mẫu, không bám vài điểm lẻ |
+| `learning_rate` (η) | 0,02 | Hệ số co mỗi cây đóng góp | Nhỏ → học chậm, ổn định hơn |
+| `subsample` | 0,8 | Tỷ lệ mẫu ngẫu nhiên cho mỗi cây | < 1 giảm phương sai |
+| `colsample_bytree` | 0,6 | Tỷ lệ đặc trưng cho mỗi cây | Buộc cây dùng đặc trưng khác nhau, không lệ thuộc một biến |
 | `reg_alpha` (α) | 0,1 | Điều chuẩn L1 trên giá trị lá | Kéo giá trị lá về 0 |
-| `reg_lambda` (λ) | 1,0 | Điều chuẩn L2 trên giá trị lá | Làm trơn giá trị lá |
-| `gamma` (γ) | 0 (mặc định) | Độ lợi tối thiểu để tách một nút | Tăng → ít tách hơn |
-| `min_child_weight` | 1 (mặc định) | Tổng Hessian tối thiểu ở một lá | Tăng → lá phải có đủ mẫu |
-| `objective` | reg:squarederror | Hàm mất mát bình phương | |
+| `reg_lambda` (λ) | 5,0 | Điều chuẩn L2 trên giá trị lá | Làm trơn mạnh giá trị lá |
+| `gamma` (γ) | 0 (mặc định) | Độ lợi tối thiểu để tách một nút | |
+| `objective` | reg:absoluteerror | Hàm mất mát L1 | Ít bị tuần có cú sốc kéo lệch so với bình phương |
 | `random_state` | 42 | Hạt giống ngẫu nhiên | Tái lập kết quả |
 
-Các giá trị này **đặt theo kinh nghiệm, chưa dò trên Validation**.
+Các giá trị này **chọn thủ công, chưa dò lưới trên Validation**.
 
 Hàm mục tiêu mà XGBoost tối thiểu hoá (xem chương lý thuyết 2.3.2):
 
 Obj = Σ loss(y_i, ŷ_i) + Σ_k [ γ·T_k + ½·λ·‖w_k‖² + α·‖w_k‖₁ ]
 
-với T_k số lá và w_k giá trị lá của cây k.
+với T_k số lá và w_k giá trị lá của cây k; loss ở đây là |Δy − Δŷ|.
 
 ### 4.3 Tham số (mô hình học được)
 
-XGBoost không có vài hệ số như ARIMA mà có **500 cây**, mỗi cây tối đa 8 lá (độ sâu 3). Tham số học được gồm:
+XGBoost không có vài hệ số như ARIMA mà có **52 cây**, mỗi cây tối đa 4 lá (độ sâu 2). Tham số học được gồm:
 
 | Thành phần | Mô tả | Số lượng |
 |---|---|---|
-| Đặc trưng chia tại mỗi nút | Biến nào được dùng để rẽ nhánh | ≤ 7 nút × 500 cây |
-| **Ngưỡng chia** (split threshold) | Giá trị so sánh tại nút, ví dụ `trend_forecast ≤ 95.000` | ≤ 7 × 500 |
-| Giá trị lá (leaf weight) | Số cộng vào dự báo khi mẫu rơi vào lá đó, nhân với η | ≤ 8 × 500 |
+| Đặc trưng chia tại mỗi nút | Biến nào được dùng để rẽ nhánh | ≤ 3 nút × 52 cây |
+| **Ngưỡng chia** (split threshold) | Giá trị so sánh tại nút, ví dụ `london_vnd_chg_1w ≤ −1.200` | ≤ 3 × 52 |
+| Giá trị lá (leaf weight) | Số cộng vào dự báo Δŷ khi mẫu rơi vào lá đó, nhân với η | ≤ 4 × 52 |
 
-Dự báo = giá trị khởi tạo + η · Σ (giá trị lá mà mẫu rơi vào ở mỗi cây).
+Dự báo Δŷ = giá trị khởi tạo + η · Σ (giá trị lá mà mẫu rơi vào ở mỗi cây); giá dự báo = y_{t−1} + Δŷ.
 
-Vì có hàng nghìn tham số, người ta không đọc từng ngưỡng mà tóm tắt bằng **tầm quan trọng đặc trưng** (tần suất và độ lợi khi đặc trưng được dùng để chia):
+Tóm tắt bằng **tầm quan trọng đặc trưng**:
 
 | Đặc trưng | Tầm quan trọng |
 |---|---:|
-| `trend_forecast` | 0,810 |
-| `price_lag_1` | 0,128 |
-| `exog_london_price_usd_ton` | 0,029 |
-| `exog_london_price_vnd_kg` | 0,009 |
-| `price_lag_2` | 0,006 |
-| `resid_lag_52` | 0,003 |
-| `price_lag_13` | 0,002 |
-| `price_roll_mean_52` | 0,002 |
-| 15 đặc trưng còn lại | < 0,002 mỗi cái |
+| `london_vnd_chg_4w` | 0,184 |
+| `london_vnd_chg_1w` | 0,169 |
+| `price_minus_ma_4` | 0,096 |
+| `price_diff_lag_1` | 0,094 |
+| `price_diff_lag_2` | 0,068 |
+| `brent_chg_1w` | 0,066 |
+| `price_minus_ma_13` | 0,063 |
+| `resid_lag_1` | 0,060 |
+| `precip_sum` | 0,059 |
+| `resid_lag_4` | 0,048 |
+| `price_minus_ma_52` | 0,039 |
+| `resid_lag_52` | 0,034 |
+| `usd_vnd_chg_1w` | 0,020 |
+| 7 đặc trưng còn lại | 0 |
 
-Đọc: 81 % các quyết định chia dựa vào `trend_forecast`. Mô hình gần như là "ngoại suy trend rồi chỉnh theo giá tuần trước".
+Đọc: biến động giá London chiếm 35 %, biến động giá nội địa gần đây 36 %, phần dư STL 14 %. Các đặc trưng trend và mùa vụ không được dùng, tức là với dữ liệu này phần "STL" đóng góp qua phần dư chứ không qua xu hướng.
 
 ---
 
-## 5. Tham số nào đang gây vấn đề và cách tinh chỉnh
+## 5. Tham số nào đang gây vấn đề
 
-| Mô hình | Vấn đề quan sát được | Tham số liên quan | Cách tinh chỉnh |
+| Mô hình | Vấn đề quan sát được | Tham số liên quan | Nên làm |
 |---|---|---|---|
 | ARIMA | ≈ Naive | φ₁ nhỏ (0,098) | Chuỗi gần bước ngẫu nhiên, ARIMA đơn biến không cải thiện được nhiều; chấp nhận làm baseline |
 | SARIMA | Kém ARIMA | Θ₁ không có ý nghĩa (p = 0,36) | Bỏ thành phần mùa vụ, hoặc thử s khác 52 |
-| STL-XGBoost | Quá khớp: Val MAPE 4,3 %, Test 10,3 % | `n_estimators` 500 không có early stopping; `max_depth` 3 với 157 mẫu | Early stopping trên Validation; dò `n_estimators`, `max_depth`, `learning_rate` |
-| STL-XGBoost | Lệch hệ thống +9.500 trên Test | `trend_forecast` chiếm 81 %; nhãn là mức giá | Đổi nhãn sang mức thay đổi giá; bỏ hoặc thay `trend_forecast` bằng độ dốc trend |
-| STL-XGBoost | Biến ngoại sinh gần như không dùng | `colsample_bytree` 0,85 vẫn để `trend_forecast` xuất hiện hầu hết cây | Giảm `colsample_bytree`, thêm đặc trưng thay đổi của London (`london_chg`) |
+| STL-XGBoost | Mức tăng/giảm dự báo thường nhỏ hơn thực tế; sai số lớn ở tuần giá nhảy mạnh | Ít cây (52), cây nông (độ sâu 2), learning rate nhỏ (0,02): mô hình được giữ rất đơn giản | Dò thử nhiều cấu hình trên Validation (số cây, độ sâu, learning rate) |
+| STL-XGBoost | 7/20 đặc trưng không được dùng (trend, mùa vụ, spread, nhiệt độ) | `colsample_bytree` 0,6 vẫn không ép dùng | Bỏ bớt đặc trưng thừa hoặc thử dạng khác của chúng |
 
 Nguyên tắc tinh chỉnh: thay đổi siêu tham số → huấn luyện lại trên Train → đo trên Validation → chọn cấu hình tốt nhất → báo cáo một lần duy nhất trên Test.

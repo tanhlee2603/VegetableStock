@@ -18,10 +18,10 @@ flowchart TD
     J --> K[Phân tích cú sốc giá 4–5/2024]
     G --> L[ARIMA<br>choose_d · fit_arima_grid]
     G --> M[SARIMA<br>fit_sarima_grid]
-    G --> N[STL-XGBoost<br>build_causal_dataset · build_stl_xgb_model]
+    G --> N[STL-XGBoost<br>build_diff_causal_dataset · build_diff_stl_xgb_model]
     H -. chọn cấu hình .-> L
     H -. chọn cấu hình .-> M
-    L & M & N --> O[Dự báo một bước rolling<br>one_step_ahead · predict_stl_xgb_rolling]
+    L & M & N --> O[Dự báo một bước rolling<br>one_step_ahead · predict_diff_stl_xgb_rolling]
     H & I --> O
     O --> P[Đánh giá<br>evaluate: MAE · RMSE · MAPE]
     P --> Q[Bảng so sánh · biểu đồ · nhận xét]
@@ -42,7 +42,7 @@ flowchart TD
 | 9 | Hàm đánh giá | 10 | `evaluation.evaluate` | MAE, RMSE, MAPE |
 | 10 | ARIMA | 11 | `arima_sarima.choose_d`, `fit_arima_grid`, `one_step_ahead` | ARIMA(1,1,0) |
 | 11 | SARIMA | 12 | `arima_sarima.fit_sarima_grid`, `one_step_ahead` | SARIMA(1,1,0)(0,0,1,52) |
-| 12 | STL-XGBoost | 13, 14 | `stl_xgboost.build_causal_dataset`, `build_stl_xgb_model`, `predict_stl_xgb_rolling` | Mô hình đã huấn luyện, dự báo |
+| 12 | STL-XGBoost | 13, 14 | `stl_xgboost.build_diff_causal_dataset`, `build_diff_stl_xgb_model`, `predict_diff_stl_xgb_rolling` | Mô hình dự báo Δy, dự báo giá |
 | 13 | So sánh | 15 | (trong notebook) | Bảng chỉ số, biểu đồ, nhận xét |
 
 ## 3. Chi tiết từng giai đoạn
@@ -76,7 +76,7 @@ Xem [models.md](models.md).
 
 ### 3.5 Dự báo và đánh giá (bước 12–13)
 
-Cả ba mô hình dự báo **một bước theo kiểu rolling** trên Validation rồi Test: dự báo tuần t, sau đó đưa giá thực tế tuần t vào lịch sử để dự báo tuần t+1, tham số mô hình giữ nguyên. Kết quả được gom vào bảng `model_results` và tính chỉ số bằng `evaluate`. Xem [evaluation.md](evaluation.md).
+Cả ba mô hình dự báo **một bước theo kiểu rolling** trên Validation rồi Test: dự báo tuần t, sau đó đưa giá thực tế tuần t vào lịch sử để dự báo tuần t+1, tham số mô hình giữ nguyên. STL-XGBoost dự báo mức thay đổi Δy_t rồi cộng vào giá tuần t−1. Kết quả được gom vào bảng `model_results` và tính chỉ số bằng `evaluate`. Xem [evaluation.md](evaluation.md).
 
 ## 4. Chạy lại toàn bộ
 
