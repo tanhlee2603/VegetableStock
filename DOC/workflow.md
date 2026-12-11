@@ -39,11 +39,11 @@ flowchart TD
 | 6 | Chuỗi tuần | 7 | `data_processing.to_weekly` | 334 tuần × 10 cột |
 | 7 | Chia tập | 8 | `data_processing.split_by_time` | 261 / 52 / 21 tuần |
 | 8 | Phân rã STL | 9 | `statsmodels.STL` | Trend, seasonal, residual |
-| 9 | Hàm đánh giá, mốc Naive | 10 | `evaluation.evaluate` | MAE, RMSE, MAPE; dự báo Naive |
-| 10 | STL-XGBoost | 11 | `stl_xgboost.build_diff_causal_dataset`, `build_diff_stl_xgb_model`, `predict_diff_stl_xgb_rolling` | Mô hình dự báo Δy, dự báo giá |
-| 11 | ARIMA | 12 | `arima_sarima.choose_d`, `fit_arima_grid`, `one_step_ahead` | ARIMA(1,1,0) |
-| 12 | SARIMA | 13 | `arima_sarima.fit_sarima_grid`, `one_step_ahead` | SARIMA(1,1,0)(0,0,1,52) |
-| 13 | So sánh | 14 | (trong notebook) | Bảng chỉ số, biểu đồ, nhận xét |
+| 9 | Hàm đánh giá | 10 | `evaluation.evaluate` | MAE, RMSE, MAPE |
+| 10 | ARIMA | 11 | `arima_sarima.choose_d`, `fit_arima_grid`, `one_step_ahead` | ARIMA(1,1,0) |
+| 11 | SARIMA | 12 | `arima_sarima.fit_sarima_grid`, `one_step_ahead` | SARIMA(1,1,0)(0,0,1,52) |
+| 12 | STL-XGBoost | 13, 14 | `stl_xgboost.build_diff_causal_dataset`, `build_diff_stl_xgb_model`, `predict_diff_stl_xgb_rolling` | Mô hình dự báo Δy, dự báo giá |
+| 13 | So sánh | 15 | (trong notebook) | Bảng chỉ số, biểu đồ, nhận xét |
 
 ## 3. Chi tiết từng giai đoạn
 

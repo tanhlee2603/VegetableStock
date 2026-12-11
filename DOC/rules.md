@@ -33,7 +33,7 @@
 |---|---|
 | Chạy lại từ đầu trước khi push | Kernel → Restart & Run All. Notebook push lên phải chạy được liền mạch, không lỗi |
 | Lưu kèm output | Output là demo cho người không chạy lại; không xoá output trước khi commit |
-| Một mục, một việc | Giữ đúng cấu trúc đánh số 1 → 14; thêm mục mới thì đánh số tiếp, không chèn khung mẫu từ bài khác |
+| Một mục, một việc | Giữ đúng cấu trúc đánh số 1 → 15; thêm mục mới thì đánh số tiếp, không chèn khung mẫu từ bài khác |
 | Không để cell trống, cell Colab | Xoá `!git clone`, `%cd`, cell rỗng trước khi commit |
 | Số liệu trong markdown phải khớp output | Khi chạy lại mà số đổi, sửa lại phần nhận xét |
 
