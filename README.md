@@ -1,24 +1,14 @@
 <div align="center">
 
-# ☕ Dự báo giá cà phê Robusta tại Việt Nam
-
-**Ứng dụng các mô hình học máy kết hợp trong dự báo biến động giá cà phê Robusta<br>hỗ trợ ra quyết định kinh doanh tại Việt Nam**
-
-Hướng chính: **AI dự đoán** · Dữ liệu 2020–2026 · 5 tỉnh Tây Nguyên · ARIMA · SARIMA · STL-XGBoost
-
-<img src="NoteBook/images/01_gia_theo_tinh.png" width="820" alt="Giá cà phê Robusta theo tỉnh 2020–2026">
-
-</div>
-
 ---
 
 ## 1. Bài toán
 
-| | |
-|---|---|
-| **Vấn đề** | Giá cà phê Robusta biến động mạnh (đỉnh hơn 130.000 VND/kg tháng 4/2024, giảm 30.000 VND/kg trong một tuần). Doanh nghiệp thu mua, nông hộ thiếu công cụ dự báo định lượng để quyết định mua, bán, giữ hàng |
-| **Người dùng** | Doanh nghiệp và đại lý thu mua, bộ phận tồn kho và xuất khẩu, nông hộ và hợp tác xã |
-| **Mục tiêu** | Dự báo giá tuần kế tiếp với sai số thấp hơn mốc Naive và hai baseline ARIMA, SARIMA |
+|                         |                                                                                                                                                                                                                                               |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Vấn đề**     | Giá cà phê Robusta biến động mạnh (đỉnh hơn 130.000 VND/kg tháng 4/2024, giảm 30.000 VND/kg trong một tuần). Doanh nghiệp thu mua, nông hộ thiếu công cụ dự báo định lượng để quyết định mua, bán, giữ hàng |
+| **Người dùng** | Doanh nghiệp và đại lý thu mua, bộ phận tồn kho và xuất khẩu, nông hộ và hợp tác xã                                                                                                                                          |
+| **Mục tiêu**    | Dự báo giá tuần kế tiếp với sai số thấp hơn mốc Naive và hai baseline ARIMA, SARIMA                                                                                                                                               |
 
 ### Input / Output
 
@@ -34,33 +24,33 @@ flowchart LR
 **Nguồn:** bộ dữ liệu **VNCoffeePrice** trên Mendeley Data (Đại học Yersin Đà Lạt, kèm bài báo ISDS 2026)
 🔗 https://data.mendeley.com/datasets/p8fhcw59b7/3 · DOI [10.17632/p8fhcw59b7.1](https://doi.org/10.17632/p8fhcw59b7.1) · giấy phép CC BY 4.0
 
-| Hạng mục | Giá trị |
-|---|---|
-| Kích thước | 5.445 bản ghi theo ngày × 25 trường, không có giá trị thiếu |
-| Thời gian | 01/01/2020 → 22/05/2026 |
-| Địa điểm | Đắk Lắk, Lâm Đồng (từ 2020); Đắk Nông, Gia Lai, Kon Tum (từ 03/2021) |
-| Biến mục tiêu | `coffee_price_vnd_kg` – giá cà phê Robusta nhân trong nước (VND/kg) |
-| File dùng | `VNCoffeePrice_mendeley_package_EN_v5 2/vietnam_coffee_price_dataset.csv` |
+| Hạng mục       | Giá trị                                                                       |
+| ---------------- | ------------------------------------------------------------------------------- |
+| Kích thước    | 5.445 bản ghi theo ngày × 25 trường, không có giá trị thiếu           |
+| Thời gian       | 01/01/2020 → 22/05/2026                                                        |
+| Địa điểm     | Đắk Lắk, Lâm Đồng (từ 2020); Đắk Nông, Gia Lai, Kon Tum (từ 03/2021) |
+| Biến mục tiêu | `coffee_price_vnd_kg` – giá cà phê Robusta nhân trong nước (VND/kg)    |
+| File dùng       | `VNCoffeePrice_mendeley_package_EN_v5 2/vietnam_coffee_price_dataset.csv`     |
 
 **Các trường dữ liệu**
 
-| Nhóm | Trường | Đơn vị |
-|---|---|---|
-| Thời gian, khu vực | `date`, `split` (train/val/test), `province`, `commodity` | |
-| Giá nội địa (mục tiêu) | `coffee_price_vnd_kg` | VND/kg |
-| Thị trường quốc tế | `london_price_usd_ton`, `london_price_vnd_kg`, `domestic_london_price_gap_vnd_kg` | USD/tấn, VND/kg |
-| Tỷ giá | `usd_vnd_rate` | VND/USD |
-| Dầu thế giới | `brent_price_usd_barrel`, `wti_price_usd_barrel`, `*_vnd_liter_converted` | USD/thùng, VND/lít |
-| Xăng dầu nội địa | `ron95_price_vnd_liter`, `e5ron92_price_vnd_liter`, `diesel_price_vnd_liter`, `kerosene_price_vnd_liter` | VND/lít |
-| Thời tiết | `temperature_2m_mean/min/max`, `precipitation_sum`, `rain_sum` | °C, mm |
-| Toạ độ | `lat`, `lon`, `coord_source` | độ |
+| Nhóm                        | Trường                                                                                                         | Đơn vị            |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
+| Thời gian, khu vực         | `date`, `split` (train/val/test), `province`, `commodity`                                                |                      |
+| Giá nội địa (mục tiêu) | `coffee_price_vnd_kg`                                                                                          | VND/kg               |
+| Thị trường quốc tế      | `london_price_usd_ton`, `london_price_vnd_kg`, `domestic_london_price_gap_vnd_kg`                          | USD/tấn, VND/kg     |
+| Tỷ giá                     | `usd_vnd_rate`                                                                                                 | VND/USD              |
+| Dầu thế giới              | `brent_price_usd_barrel`, `wti_price_usd_barrel`, `*_vnd_liter_converted`                                  | USD/thùng, VND/lít |
+| Xăng dầu nội địa        | `ron95_price_vnd_liter`, `e5ron92_price_vnd_liter`, `diesel_price_vnd_liter`, `kerosene_price_vnd_liter` | VND/lít             |
+| Thời tiết                  | `temperature_2m_mean/min/max`, `precipitation_sum`, `rain_sum`                                             | °C, mm              |
+| Toạ độ                    | `lat`, `lon`, `coord_source`                                                                               | độ                 |
 
 **Mẫu dữ liệu** (2 dòng đầu, một số cột)
 
-| date | province | coffee_price_vnd_kg | london_price_usd_ton | usd_vnd_rate | temperature_2m_mean | precipitation_sum |
-|---|---|---:|---:|---:|---:|---:|
-| 2020-01-01 | Dak Lak | 32.639 | 1.380 | 23.171 | 21,6 | 3,7 |
-| 2020-01-02 | Dak Lak | 32.639 | 1.380 | 23.168 | 21,7 | 0,6 |
+| date       | province | coffee_price_vnd_kg | london_price_usd_ton | usd_vnd_rate | temperature_2m_mean | precipitation_sum |
+| ---------- | -------- | ------------------: | -------------------: | -----------: | ------------------: | ----------------: |
+| 2020-01-01 | Dak Lak  |              32.639 |                1.380 |       23.171 |                21,6 |               3,7 |
+| 2020-01-02 | Dak Lak  |              32.639 |                1.380 |       23.168 |                21,7 |               0,6 |
 
 **Tương quan với giá cà phê:** London quy đổi 0,977 · London USD 0,973 · tỷ giá 0,872 · dầu và xăng 0,23–0,31 · thời tiết dưới 0,11.
 
@@ -80,14 +70,14 @@ flowchart LR
     F --> I[Test 21 tuần<br>01–05/2026]
 ```
 
-| Bước | Cách làm | Kết quả |
-|---|---|---|
-| Làm sạch | Chuẩn kiểu ngày, số; nhãn tập về chữ thường; loại dòng thiếu ngày/tỉnh/giá hoặc giá ≤ 0 | 0 dòng bị loại |
-| Điền khuyết | Không điền biến mục tiêu; biến đầu vào điền trung vị của tập train theo tỉnh | 0 ô thiếu |
-| Loại trùng | Trùng hoàn toàn và trùng khóa (date, province) | 0 dòng trùng |
-| Chuỗi tuần | Trung bình 5 tỉnh theo ngày → resample tuần (thứ Sáu) → nội suy tối đa 2 tuần | 334 tuần |
-| Chọn biến vào | 9 biến ngoại sinh; bỏ `domestic_london_price_gap_vnd_kg` vì tính từ giá mục tiêu (rò rỉ) | 1 mục tiêu + 9 ngoại sinh |
-| Chia tập | Theo thời gian, không xáo trộn | 261 / 52 / 21 tuần |
+| Bước           | Cách làm                                                                                                 | Kết quả                    |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Làm sạch       | Chuẩn kiểu ngày, số; nhãn tập về chữ thường; loại dòng thiếu ngày/tỉnh/giá hoặc giá ≤ 0 | 0 dòng bị loại            |
+| Điền khuyết   | Không điền biến mục tiêu; biến đầu vào điền trung vị của tập train theo tỉnh               | 0 ô thiếu                  |
+| Loại trùng     | Trùng hoàn toàn và trùng khóa (date, province)                                                       | 0 dòng trùng               |
+| Chuỗi tuần     | Trung bình 5 tỉnh theo ngày → resample tuần (thứ Sáu) → nội suy tối đa 2 tuần                  | 334 tuần                    |
+| Chọn biến vào | 9 biến ngoại sinh; bỏ `domestic_london_price_gap_vnd_kg` vì tính từ giá mục tiêu (rò rỉ)      | 1 mục tiêu + 9 ngoại sinh |
+| Chia tập        | Theo thời gian, không xáo trộn                                                                         | 261 / 52 / 21 tuần          |
 
 <div align="center"><img src="NoteBook/images/02_chia_tap.png" width="820" alt="Chia Train / Validation / Test"></div>
 
@@ -95,12 +85,12 @@ flowchart LR
 
 ## 4. Lựa chọn thuật toán
 
-| Mô hình | Vai trò | Lý do chọn |
-|---|---|---|
-| **Naive** | Mốc tối thiểu | Giá tuần này = giá tuần trước; mọi mô hình phải vượt mốc này |
-| **ARIMA** | Baseline thống kê | Chuỗi không dừng (ADF p = 0,996), sai phân bậc 1 dừng (p < 0,001) → phù hợp ARIMA d = 1 |
-| **SARIMA** | Baseline có mùa vụ | Kiểm tra giả thuyết giá có chu kỳ năm (52 tuần) |
-| **STL-XGBoost** | Mô hình đề xuất | STL tách xu hướng, mùa vụ, phần dư làm đặc trưng; XGBoost học quan hệ phi tuyến với biến ngoại sinh |
+| Mô hình             | Vai trò              | Lý do chọn                                                                                                         |
+| --------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Naive**       | Mốc tối thiểu      | Giá tuần này = giá tuần trước; mọi mô hình phải vượt mốc này                                          |
+| **ARIMA**       | Baseline thống kê   | Chuỗi không dừng (ADF p = 0,996), sai phân bậc 1 dừng (p < 0,001) → phù hợp ARIMA d = 1                     |
+| **SARIMA**      | Baseline có mùa vụ | Kiểm tra giả thuyết giá có chu kỳ năm (52 tuần)                                                              |
+| **STL-XGBoost** | Mô hình đề xuất  | STL tách xu hướng, mùa vụ, phần dư làm đặc trưng; XGBoost học quan hệ phi tuyến với biến ngoại sinh |
 
 **Phân rã STL trên tập Train** (chu kỳ 52, robust). Phần dư vọt lên hơn 40.000 VND/kg tại tuần 26/4 và 3/5/2024, trùng cú sốc giá thực tế.
 
@@ -114,21 +104,21 @@ Nguyên tắc chung: **ước lượng tham số chỉ trên Train**, **chọn s
 
 ### 5.1 ARIMA
 
-| | |
-|---|---|
-| Siêu tham số dò | d = 1 (từ ADF); (p, q) ∈ {0,1,2,3}² → 16 cấu hình |
-| Tiêu chí chọn | RMSE thấp nhất trên Validation |
-| **Cấu hình chọn** | **ARIMA(1, 1, 0)** |
-| Trọng số ước lượng | ar.L1 = 0,098 (p = 0,001) · σ² = 8,94 × 10⁶ · AIC = 4.903,6 |
+|                            |                                                                   |
+| -------------------------- | ----------------------------------------------------------------- |
+| Siêu tham số dò         | d = 1 (từ ADF); (p, q) ∈ {0,1,2,3}² → 16 cấu hình           |
+| Tiêu chí chọn           | RMSE thấp nhất trên Validation                                 |
+| **Cấu hình chọn** | **ARIMA(1, 1, 0)**                                          |
+| Trọng số ước lượng   | ar.L1 = 0,098 (p = 0,001) · σ² = 8,94 × 10⁶ · AIC = 4.903,6 |
 
 ### 5.2 SARIMA
 
-| | |
-|---|---|
-| Siêu tham số dò | Giữ (1, 1, 0); (P, D, Q, 52) ∈ {(1,0,0), (0,0,1), (1,0,1), (0,1,0), (1,1,0)} |
-| Tiêu chí chọn | RMSE thấp nhất trên Validation |
-| **Cấu hình chọn** | **SARIMA(1, 1, 0)(0, 0, 1, 52)** |
-| Trọng số ước lượng | ar.L1 = 0,126 (p < 0,001) · ma.S.L52 = 0,168 (p = 0,36, không có ý nghĩa) · AIC = 3.956,1 |
+|                            |                                                                                                 |
+| -------------------------- | ----------------------------------------------------------------------------------------------- |
+| Siêu tham số dò         | Giữ (1, 1, 0); (P, D, Q, 52) ∈ {(1,0,0), (0,0,1), (1,0,1), (0,1,0), (1,1,0)}                  |
+| Tiêu chí chọn           | RMSE thấp nhất trên Validation                                                               |
+| **Cấu hình chọn** | **SARIMA(1, 1, 0)(0, 0, 1, 52)**                                                          |
+| Trọng số ước lượng   | ar.L1 = 0,126 (p < 0,001) · ma.S.L52 = 0,168 (p = 0,36, không có ý nghĩa) · AIC = 3.956,1 |
 
 <table>
 <tr>
@@ -155,21 +145,21 @@ flowchart LR
     Y -. giá thực tế tuần t<br>thêm vào lịch sử .-> H
 ```
 
-| | |
-|---|---|
+|                         |                                                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Đặc trưng đầu vào | 20 chiều, đều là đại lượng dừng: 6 từ STL, 4 thay đổi giá trễ, 3 giá trừ trung bình trượt, 7 từ biến ngoại sinh |
-| Tập huấn luyện | 157 mẫu (tuần thứ 104 → 261 của Train), mỗi mẫu chỉ dùng lịch sử trước nó (tránh rò rỉ) |
-| Nhãn | Mức thay đổi giá Δy<sub>t</sub> (VND/kg); dự báo giá = giá tuần trước + Δŷ<sub>t</sub> |
+| Tập huấn luyện       | 157 mẫu (tuần thứ 104 → 261 của Train), mỗi mẫu chỉ dùng lịch sử trước nó (tránh rò rỉ)                              |
+| Nhãn                   | Mức thay đổi giá Δy<sub>t</sub> (VND/kg); dự báo giá = giá tuần trước + Δŷ<sub>t</sub>                                  |
 
 **Siêu tham số XGBoost** (chọn thủ công, chưa dò lưới trên Validation)
 
-| Tham số | Giá trị | Tham số | Giá trị |
-|---|---:|---|---:|
-| `n_estimators` | 52 | `subsample` | 0,8 |
-| `max_depth` | 2 | `colsample_bytree` | 0,6 |
-| `learning_rate` | 0,02 | `reg_alpha` (L1) | 0,1 |
-| `min_child_weight` | 10 | `reg_lambda` (L2) | 5,0 |
-| `objective` | reg:absoluteerror | `random_state` | 42 |
+| Tham số             |         Giá trị | Tham số             | Giá trị |
+| -------------------- | ----------------: | -------------------- | --------: |
+| `n_estimators`     |                52 | `subsample`        |       0,8 |
+| `max_depth`        |                 2 | `colsample_bytree` |       0,6 |
+| `learning_rate`    |              0,02 | `reg_alpha` (L1)   |       0,1 |
+| `min_child_weight` |                10 | `reg_lambda` (L2)  |       5,0 |
+| `objective`        | reg:absoluteerror | `random_state`     |        42 |
 
 **Tầm quan trọng đặc trưng sau huấn luyện:** `london_vnd_chg_4w` 18 % · `london_vnd_chg_1w` 17 % · `price_minus_ma_4` 10 % · `price_diff_lag_1` 9 % · `brent_chg_1w` 7 % · còn lại dưới 7 % mỗi cái. Mô hình dựa chủ yếu vào biến động giá London và biến động giá gần đây.
 
@@ -185,31 +175,6 @@ flowchart LR
 <tr>
 <td valign="top" width="50%">
 
-**Validation** (2025, 52 tuần)
-
-| Mô hình | MAE | RMSE | MAPE |
-|---|---:|---:|---:|
-| **STL-XGBoost** | **3.055** | **4.275** | **2,73 %** |
-| ARIMA(1,1,0) | 3.347 | 4.510 | 2,98 % |
-| Naive | 3.360 | 4.560 | 2,99 % |
-| SARIMA(1,1,0)(0,0,1,52) | 3.483 | 4.569 | 3,10 % |
-
-</td>
-<td valign="top" width="50%">
-
-**Test** (01–05/2026, 21 tuần)
-
-| Mô hình | MAE | RMSE | MAPE |
-|---|---:|---:|---:|
-| **STL-XGBoost** | **1.249** | **1.733** | **1,35 %** |
-| Naive | 1.484 | 1.945 | 1,60 % |
-| ARIMA(1,1,0) | 1.485 | 1.966 | 1,60 % |
-| SARIMA(1,1,0)(0,0,1,52) | 1.519 | 2.046 | 1,64 % |
-
-</td>
-</tr>
-</table>
-
 <div align="center"><img src="NoteBook/images/07_so_sanh_3_mo_hinh.png" width="880" alt="So sánh 3 mô hình"></div>
 
 **Nhận xét**
@@ -224,12 +189,12 @@ flowchart LR
 
 **Mục tiêu đặt ra ở mục 1:** dự báo giá tuần kế tiếp với sai số thấp hơn mốc Naive và hai baseline ARIMA, SARIMA.
 
-| Mô hình | Kỳ vọng ban đầu | MAPE Test | Kết quả |
-|---|---|---:|---|
-| Naive | Mốc tối thiểu để so sánh | 1,60 % | Là mốc, không đánh giá |
-| ARIMA(1,1,0) | Baseline thống kê, mong vượt Naive | 1,60 % | **Chưa vượt Naive.** Hệ số AR nhỏ (0,10) nên dự báo gần như bằng giá tuần trước |
-| SARIMA(1,1,0)(0,0,1,52) | Kiểm tra giá có chu kỳ năm hay không | 1,64 % | **Chưa vượt Naive.** Mùa vụ không có ý nghĩa thống kê (p = 0,36) |
-| STL-XGBoost | Mô hình đề xuất, phải vượt cả ba | 1,35 % | **Đạt.** Thấp hơn cả ba ở mọi chỉ số, trên cả Validation và Test |
+| Mô hình               | Kỳ vọng ban đầu                        | MAPE Test | Kết quả                                                                                             |
+| ----------------------- | ------------------------------------------ | --------: | ----------------------------------------------------------------------------------------------------- |
+| Naive                   | Mốc tối thiểu để so sánh             |    1,60 % | Là mốc, không đánh giá                                                                          |
+| ARIMA(1,1,0)            | Baseline thống kê, mong vượt Naive     |    1,60 % | **Chưa vượt Naive.** Hệ số AR nhỏ (0,10) nên dự báo gần như bằng giá tuần trước |
+| SARIMA(1,1,0)(0,0,1,52) | Kiểm tra giá có chu kỳ năm hay không |    1,64 % | **Chưa vượt Naive.** Mùa vụ không có ý nghĩa thống kê (p = 0,36)                     |
+| STL-XGBoost             | Mô hình đề xuất, phải vượt cả ba  |    1,35 % | **Đạt.** Thấp hơn cả ba ở mọi chỉ số, trên cả Validation và Test                    |
 
 **Đã đạt được**
 
@@ -301,19 +266,15 @@ Chạy tuần tự từ cell đầu. SARIMA mất 2–5 phút, STL-XGBoost 1–2
 
 ## 9. Nhóm và tiến độ
 
-| Mốc | Nội dung | Người làm |
-|---|---|---|
-| 11/2026 | Khởi tạo repo, dữ liệu, EDA, tiền xử lý | Tanhlee, Bảo |
-| 03–04/12/2026 | STL, phân tích cú sốc giá, pipeline STL-XGBoost, cơ sở lý thuyết | Tanhlee |
-| 06/12/2026 | ARIMA, SARIMA | Hiệp |
-| 07/12/2026 | Dọn repo, tách `src/`, so sánh 3 mô hình, README, DOC, báo cáo HTML | Bảo |
-| 09/12/2026 | Sửa STL-XGBoost sang dự báo mức thay đổi giá, vượt baseline | Tanhlee |
-| Tiếp theo | Dò siêu tham số, kiểm định thống kê, hoàn thiện báo cáo | Nhóm |
+| Mốc           | Nội dung                                                                    | Người làm  |
+| -------------- | ---------------------------------------------------------------------------- | ------------- |
+| 11/2026        | Khởi tạo repo, dữ liệu, EDA, tiền xử lý                               | Tanhlee, Bảo |
+| 03–04/12/2026 | STL, phân tích cú sốc giá, pipeline STL-XGBoost, cơ sở lý thuyết    | Tanhlee       |
+| 06/12/2026     | ARIMA, SARIMA                                                                | Hiệp         |
+| 07/12/2026     | Dọn repo, tách `src/`, so sánh 3 mô hình, README, DOC, báo cáo HTML | Bảo          |
+| 09/12/2026     | Sửa STL-XGBoost sang dự báo mức thay đổi giá, vượt baseline         | Tanhlee       |
+| Tiếp theo     | Dò siêu tham số, kiểm định thống kê, hoàn thiện báo cáo          | Nhóm         |
 
 **Rủi ro chính:** mức cải thiện so với baseline còn nhỏ và Test ngắn, cần kiểm định thêm; kết quả STL-XGBoost có thể lệch nhỏ giữa máy do phiên bản `xgboost` (đã cố định `random_state = 42`, chênh lệch quan sát được khoảng 20 VND/kg MAE).
 
 <div align="center">
-
-Tanhlee · Hiệp · Quốc Bảo — [github.com/tanhlee2603/VegetableStock](https://github.com/tanhlee2603/VegetableStock)
-
-</div>

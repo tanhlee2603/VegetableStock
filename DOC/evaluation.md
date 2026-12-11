@@ -18,7 +18,7 @@ Thiết lập: dự báo một bước rolling, tham số ước lượng chỉ 
 
 | Mô hình | MAE | RMSE | MAPE |
 |---|---:|---:|---:|
-| **STL-XGBoost** | **3.055** | **4.275** | **2,73 %** |
+| **STL-XGBoost** | **2.357** | **2.967** | **2,08 %** |
 | ARIMA(1,1,0) | 3.347 | 4.510 | 2,98 % |
 | Naive | 3.360 | 4.560 | 2,99 % |
 | SARIMA(1,1,0)(0,0,1,52) | 3.483 | 4.569 | 3,10 % |
@@ -27,7 +27,7 @@ Thiết lập: dự báo một bước rolling, tham số ước lượng chỉ 
 
 | Mô hình | MAE | RMSE | MAPE |
 |---|---:|---:|---:|
-| **STL-XGBoost** | **1.249** | **1.733** | **1,35 %** |
+| **STL-XGBoost** | **1.263** | **1.682** | **1,36 %** |
 | Naive | 1.484 | 1.945 | 1,60 % |
 | ARIMA(1,1,0) | 1.485 | 1.966 | 1,60 % |
 | SARIMA(1,1,0)(0,0,1,52) | 1.519 | 2.046 | 1,64 % |
@@ -44,7 +44,7 @@ MAE, RMSE theo VND/kg. In đậm: tốt nhất mỗi cột. Số của STL-XGBoo
 
 **SARIMA hơi kém ARIMA.** Hệ số mùa vụ ma.S.L52 không có ý nghĩa (p = 0,36). Thêm thành phần mùa vụ chỉ thêm nhiễu. Giá cà phê giai đoạn 2020–2026 bị chi phối bởi xu hướng và cú sốc hơn là chu kỳ năm.
 
-**STL-XGBoost tốt nhất trên cả hai tập.** MAE thấp hơn Naive 9 % trên Validation và 16 % trên Test; dự báo sát hơn Naive ở 17/21 tuần Test. Mức cải thiện khoảng 230 VND/kg trên Test là có ý nghĩa thực tế nhưng chưa được kiểm định thống kê.
+**STL-XGBoost tốt nhất trên cả hai tập.** MAE thấp hơn Naive ~30 % trên Validation (2.357 so với 3.360) và ~15 % trên Test (1.263 so với 1.484); độ lệch trung bình trên Test chỉ +30 VND/kg và đoán đúng chiều ở 18/21 tuần. Mức cải thiện khoảng 221 VND/kg trên Test là có ý nghĩa thực tế nhưng chưa được kiểm định thống kê.
 
 ## 4. Các mô hình có đạt mục tiêu chưa?
 
@@ -57,17 +57,17 @@ MAE, RMSE theo VND/kg. In đậm: tốt nhất mỗi cột. Số của STL-XGBoo
 | Naive | Mốc tối thiểu để so sánh | 1,60 % | Là mốc, không đánh giá |
 | ARIMA(1,1,0) | Baseline thống kê, mong vượt Naive | 1,60 % | **Chưa vượt Naive.** Hệ số AR nhỏ (0,10) nên dự báo gần như bằng giá tuần trước |
 | SARIMA(1,1,0)(0,0,1,52) | Kiểm tra giá có chu kỳ năm hay không | 1,64 % | **Chưa vượt Naive.** Mùa vụ không có ý nghĩa thống kê (p = 0,36), giá cà phê không có chu kỳ năm rõ |
-| STL-XGBoost | Mô hình đề xuất, phải vượt cả ba | 1,35 % | **Đạt.** Thấp hơn cả ba ở mọi chỉ số, trên cả Validation và Test |
+| STL-XGBoost | Mô hình đề xuất, phải vượt cả ba | 1,36 % | **Đạt.** Thấp hơn cả ba ở mọi chỉ số, trên cả Validation và Test |
 
 ### 4.2 Đã đạt được gì
 
-- Mục tiêu chính đạt: STL-XGBoost có sai số thấp hơn cả ba mô hình so sánh. Trên Test, MAE 1.249 VND/kg so với 1.484 của Naive, giảm khoảng 16 %; trên Validation giảm khoảng 9 %.
-- Với người dùng: sai số 1,35 % tương đương khoảng 1.250 VND/kg trên mức giá 90.000 VND/kg. Mô hình đoán đúng chiều tăng hay giảm ở 19/21 tuần Test và gần thực tế hơn Naive ở 17/21 tuần, đủ để tham khảo xu hướng tuần tới.
+- Mục tiêu chính đạt: STL-XGBoost có sai số thấp hơn cả ba mô hình so sánh. Trên Validation, MAE giảm từ 3.360 (Naive) xuống 2.357 VND/kg (~30 %); trên Test, MAE 1.263 so với 1.484 của Naive (~15 %), RMSE giảm từ 1.945 xuống 1.682 VND/kg.
+- Với người dùng: sai số 1,36 % tương đương khoảng 1.263 VND/kg trên mức giá 90.000 VND/kg. Mô hình đoán đúng chiều tăng hay giảm ở 18/21 tuần Test với độ lệch trung bình gần 0 (+30 VND/kg), đủ để tham khảo xu hướng tuần tới.
 - Về phương pháp: ARIMA, SARIMA cho thấy chuỗi giá tuần gần như bước ngẫu nhiên và không có mùa vụ năm. Vì vậy cần mô hình kết hợp có biến ngoại sinh (giá London, tỷ giá, dầu) mới vượt được Naive.
 
 ### 4.3 Chưa đạt được gì
 
-- Mức cải thiện so với Naive còn nhỏ (khoảng 230 VND/kg trên Test) và chưa được kiểm định thống kê, nên chưa khẳng định chắc chắn mô hình luôn tốt hơn.
+- Mức cải thiện MAE so với Naive trên Test còn vừa phải (khoảng 221 VND/kg) và chưa được kiểm định thống kê, nên chưa khẳng định chắc chắn mô hình luôn tốt hơn.
 - Ở các tuần giá nhảy mạnh (hơn 3.000 VND/kg trong một tuần), mô hình sai gần bằng Naive vì chỉ có dữ liệu đến tuần trước: trên Test, 4 tuần như vậy có MAE 3.268 so với 774 ở 17 tuần còn lại. Người dùng chưa được cảnh báo sớm các cú sốc giá.
 - Chỉ dự báo một tuần kế tiếp; dự báo 2–4 tuần, là nhu cầu thực tế hơn của doanh nghiệp, chưa được thử.
 - Test chỉ có 21 tuần và nằm trong một giai đoạn giá giảm; kết quả cần được kiểm tra thêm ở giai đoạn giá tăng và trên từng tỉnh.
@@ -80,7 +80,7 @@ MAE, RMSE theo VND/kg. In đậm: tốt nhất mỗi cột. Số của STL-XGBoo
 
 | Hướng | Kỳ vọng |
 |---|---|
-| Dò siêu tham số trên Validation (số cây, độ sâu, learning rate) | Tìm cấu hình tốt hơn một cách có hệ thống |
+| Mở rộng lưới dò siêu tham số hoặc dùng Optuna/Bayesian optimization | Tìm cấu hình tốt hơn nữa trên Validation |
 | Kiểm định thống kê sự khác biệt giữa STL-XGBoost và Naive (Diebold-Mariano) | Xác nhận mức cải thiện không phải ngẫu nhiên |
 | Huấn luyện lại định kỳ trong lúc dự báo rolling (`refit_every`) | Mô hình cập nhật theo giai đoạn thị trường mới |
 | Huấn luyện trên chuỗi từng tỉnh (5 chuỗi) | Nhiều mẫu hơn |

@@ -29,7 +29,7 @@ Ba tập ứng với ba tình huống thị trường khác nhau:
 | ARIMA | d | Kiểm định ADF trên **Train** |
 | | (p, q) | Dò 16 cấu hình, fit trên Train, chọn RMSE thấp nhất trên **Validation** |
 | SARIMA | (P, D, Q) | Dò 5 cấu hình, fit trên Train, chọn RMSE thấp nhất trên **Validation** |
-| STL-XGBoost | 10 siêu tham số | Chọn thủ công, không dò lưới. Validation dùng để đối chiếu, Test chỉ báo cáo |
+| STL-XGBoost | 8 siêu tham số chính | Dò lưới 1.152 cấu hình trên **Validation** (chọn RMSE thấp nhất); Test chỉ báo cáo |
 
 AIC trên Train chỉ để tham khảo, không dùng để chọn, vì AIC đo độ khớp trong mẫu còn mục tiêu là sai số ngoài mẫu.
 

@@ -111,37 +111,37 @@ Mọi đặc trưng lịch sử tại tuần t chỉ dùng dữ liệu **trướ
 
 | Tham số | Giá trị | Ý nghĩa |
 |---|---:|---|
-| `n_estimators` | 52 | Số cây, ít để tránh quá khớp với 157 mẫu |
-| `max_depth` | 2 | Cây rất nông, mỗi cây tối đa 4 lá |
-| `min_child_weight` | 10 | Mỗi lá phải có đủ mẫu |
-| `learning_rate` | 0,02 | Bước học nhỏ |
-| `subsample` | 0,8 | Tỷ lệ mẫu cho mỗi cây |
+| `n_estimators` | 30 | Số cây, vừa đủ tránh quá khớp với 157 mẫu |
+| `max_depth` | 3 | Cây độ sâu 3 (tối đa 8 lá) |
+| `min_child_weight` | 5 | Mỗi lá phải có đủ mẫu |
+| `learning_rate` | 0,1 | Bước học |
+| `subsample` | 0,85 | Tỷ lệ mẫu cho mỗi cây |
 | `colsample_bytree` | 0,6 | Tỷ lệ đặc trưng cho mỗi cây, buộc dùng nhiều đặc trưng khác nhau |
 | `reg_alpha` | 0,1 | Điều chuẩn L1 |
-| `reg_lambda` | 5,0 | Điều chuẩn L2 mạnh |
-| `objective` | reg:absoluteerror | Hàm mất mát L1, ít bị kéo bởi tuần có cú sốc |
+| `reg_lambda` | 1,0 | Điều chuẩn L2 |
+| `objective` | reg:squarederror | Hàm mất mát bình phương (RMSE) |
 | `random_state` | 42 | Cố định để tái lập |
 
-Các giá trị này được **chọn thủ công**, chưa dò lưới trên Validation.
+Các giá trị này được **dò lưới 1.152 tổ hợp trên Validation** (chọn RMSE thấp nhất).
 
 ### 4.5 Tầm quan trọng đặc trưng sau huấn luyện
 
 | Đặc trưng | Tỷ trọng |
 |---|---:|
-| `london_vnd_chg_4w` | 0,184 |
-| `london_vnd_chg_1w` | 0,169 |
-| `price_minus_ma_4` | 0,096 |
-| `price_diff_lag_1` | 0,094 |
-| `price_diff_lag_2` | 0,068 |
-| `brent_chg_1w` | 0,066 |
-| `price_minus_ma_13` | 0,063 |
-| `resid_lag_1` | 0,060 |
-| `precip_sum` | 0,059 |
-| `resid_lag_4` | 0,048 |
-| `price_minus_ma_52`, `resid_lag_52`, `usd_vnd_chg_1w` | 0,02–0,04 |
-| `trend_slope_13`, `trend_chg_4`, `seasonal_diff`, `price_diff_lag_4`, `price_diff_lag_13`, `spread_lag_1`, `temp_mean` | 0 (không được dùng) |
+| `london_vnd_chg_1w` | 0,137 |
+| `london_vnd_chg_4w` | 0,130 |
+| `price_diff_lag_4` | 0,103 |
+| `price_minus_ma_4` | 0,095 |
+| `spread_lag_1` | 0,095 |
+| `price_minus_ma_52` | 0,081 |
+| `price_diff_lag_1` | 0,079 |
+| `temp_mean` | 0,067 |
+| `resid_lag_1` | 0,061 |
+| `price_diff_lag_2` | 0,052 |
+| `price_minus_ma_13`, `resid_lag_4`, `price_diff_lag_13`, `resid_lag_52`, `precip_sum` | 0,008–0,027 |
+| `trend_slope_13`, `trend_chg_4`, `seasonal_diff`, `usd_vnd_chg_1w`, `brent_chg_1w` | 0 (không được dùng) |
 
-Biến động giá London chiếm khoảng 35 %, biến động giá nội địa gần đây khoảng 36 %. Các đặc trưng trend và mùa vụ từ STL không được dùng; phần dư STL đóng góp khoảng 14 %.
+Biến động giá London chiếm khoảng 27 %, biến động giá nội địa gần đây khoảng 43 %, chênh lệch giá (`spread_lag_1`) ~10 %, phần dư STL đóng góp khoảng 10 %.
 
 ### 4.6 Dự báo rolling
 
