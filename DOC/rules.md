@@ -118,7 +118,7 @@ flowchart LR
 | Dọn repo, xoá file không dùng | Liệt kê file và lý do, nhóm duyệt từng mục rồi mới xoá | Bảo |
 | Tách code vào `src/` | AI viết module, chạy lại toàn bộ notebook để xác nhận kết quả không đổi | Bảo |
 | README và tài liệu `DOC/` | AI soạn, số liệu lấy từ output notebook, nhóm đối chiếu | Bảo |
-| Phân tích lỗi STL-XGBoost | AI tính feature importance và sai số từng tuần từ notebook, nhóm đọc và kết luận | Bảo |
+| Đánh giá mô hình theo mục tiêu | AI tính feature importance và sai số từng tuần từ notebook, nhóm đọc và kết luận | Bảo |
 
 ---
 

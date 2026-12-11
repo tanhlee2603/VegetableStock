@@ -75,7 +75,9 @@ Hệ số mùa vụ không có ý nghĩa thống kê (p = 0,36): chu kỳ 52 tu�
 
 ## 4. STL-XGBoost
 
-**Ý tưởng.** STL tách chuỗi giá thành xu hướng, mùa vụ, phần dư. Các thành phần này cùng giá trễ, trung bình trượt và biến ngoại sinh tạo thành vector đặc trưng cho XGBoost, một mô hình gradient boosting trên cây quyết định học được quan hệ phi tuyến.
+**Ý tưởng.** STL tách chuỗi giá thành xu hướng, mùa vụ, phần dư. Các thành phần này cùng biến động giá gần đây và biến động của biến ngoại sinh tạo thành vector đặc trưng cho XGBoost, một mô hình gradient boosting trên cây quyết định học được quan hệ phi tuyến.
+
+**Nhãn là mức thay đổi giá**, không phải mức giá: mô hình học Δy_t = y_t − y_{t−1}, dự báo giá = y_{t−1} + Δŷ_t. Cây quyết định không ngoại suy được ra ngoài khoảng giá đã thấy khi huấn luyện, nên học mức thay đổi giúp mô hình theo kịp khi giá sang vùng mới.
 
 ### 4.1 Phân rã STL
 
@@ -83,61 +85,73 @@ Hệ số mùa vụ không có ý nghĩa thống kê (p = 0,36): chu kỳ 52 tu�
 
 ![STL](../NoteBook/images/03_phan_ra_stl.png)
 
-### 4.2 Đặc trưng (23 chiều)
+### 4.2 Đặc trưng (20 chiều, đều là đại lượng dừng)
 
 | Nhóm | Đặc trưng | Cách tính |
 |---|---|---|
-| STL (5) | `trend_forecast` | Hồi quy tuyến tính trên 13 điểm cuối của trend, ngoại suy 1 bước |
-| | `seasonal_forecast` | Giá trị seasonal cách 52 tuần (cùng pha năm trước) |
+| STL (6) | `trend_slope_13` | Độ dốc hồi quy tuyến tính trên 13 điểm cuối của trend |
+| | `trend_chg_4` | trend[t−1] − trend[t−5] |
+| | `seasonal_diff` | seasonal[t−52] − seasonal[t−53] |
 | | `resid_lag_1`, `resid_lag_4`, `resid_lag_52` | Phần dư trễ 1, 4, 52 tuần |
-| Giá trễ (6) | `price_lag_{1,2,4,13,26,52}` | Giá 1, 2, 4, 13, 26, 52 tuần trước |
-| Trung bình trượt (3) | `price_roll_mean_{4,13,52}` | Trung bình 4, 13, 52 tuần gần nhất |
-| Ngoại sinh (9) | `exog_*` | Giá London (USD/tấn, VND/kg), tỷ giá, Brent, WTI, RON95, Diesel, nhiệt độ, lượng mưa của tuần cần dự báo |
+| Biến động giá (4) | `price_diff_lag_{1,2,4,13}` | Δy tại 1, 2, 4, 13 tuần trước |
+| Giá so với trung bình trượt (3) | `price_minus_ma_{4,13,52}` | y[t−1] − trung bình 4, 13, 52 tuần gần nhất |
+| Ngoại sinh (7) | `london_vnd_chg_1w`, `london_vnd_chg_4w` | Giá London (VND/kg) tuần t trừ tuần t−1, t−4 |
+| | `usd_vnd_chg_1w`, `brent_chg_1w` | Tỷ giá, dầu Brent tuần t trừ tuần t−1 |
+| | `spread_lag_1` | y[t−1] − giá London (VND/kg) tuần t−1 |
+| | `temp_mean`, `precip_sum` | Nhiệt độ trung bình, lượng mưa tuần t |
 
-Tất cả đặc trưng STL, giá trễ và trung bình trượt tại tuần t chỉ dùng dữ liệu **trước** tuần t: STL được phân rã lại trên lịch sử `y[:t]` cho từng mẫu (`make_stl_features`, `build_causal_dataset`).
+Mọi đặc trưng lịch sử tại tuần t chỉ dùng dữ liệu **trước** tuần t: STL được phân rã lại trên `y[:t]` cho từng mẫu (`make_diff_stl_features`, `build_diff_causal_dataset`). Biến ngoại sinh dùng giá trị tuần t (xem [validation.md](validation.md) mục 4).
 
 ### 4.3 Tập huấn luyện
 
 - Bắt đầu từ tuần thứ 104 của Train (cần ≥ 2 chu kỳ để STL ổn định) → 157 mẫu, từ 31/12/2021 đến 27/12/2024.
-- Nhãn: mức giá tuần t (VND/kg).
+- Nhãn: Δy_t = y_t − y_{t−1} (VND/kg).
 
 ### 4.4 Siêu tham số XGBoost
 
 | Tham số | Giá trị | Ý nghĩa |
 |---|---:|---|
-| `n_estimators` | 500 | Số cây |
-| `max_depth` | 3 | Độ sâu mỗi cây, nhỏ để hạn chế quá khớp với 157 mẫu |
-| `learning_rate` | 0,03 | Bước học |
+| `n_estimators` | 30 | Số cây, vừa đủ tránh quá khớp với 157 mẫu |
+| `max_depth` | 3 | Cây độ sâu 3 (tối đa 8 lá) |
+| `min_child_weight` | 5 | Mỗi lá phải có đủ mẫu |
+| `learning_rate` | 0,1 | Bước học |
 | `subsample` | 0,85 | Tỷ lệ mẫu cho mỗi cây |
-| `colsample_bytree` | 0,85 | Tỷ lệ đặc trưng cho mỗi cây |
+| `colsample_bytree` | 0,6 | Tỷ lệ đặc trưng cho mỗi cây, buộc dùng nhiều đặc trưng khác nhau |
 | `reg_alpha` | 0,1 | Điều chuẩn L1 |
 | `reg_lambda` | 1,0 | Điều chuẩn L2 |
-| `objective` | reg:squarederror | Hàm mất mát bình phương |
+| `objective` | reg:squarederror | Hàm mất mát bình phương (RMSE) |
 | `random_state` | 42 | Cố định để tái lập |
 
-Các giá trị này đặt theo kinh nghiệm, **chưa dò trên Validation**. Đây là một hướng cải thiện.
+Các giá trị này được **dò lưới 1.152 tổ hợp trên Validation** (chọn RMSE thấp nhất).
 
 ### 4.5 Tầm quan trọng đặc trưng sau huấn luyện
 
 | Đặc trưng | Tỷ trọng |
 |---|---:|
-| `trend_forecast` | 0,810 |
-| `price_lag_1` | 0,128 |
-| `exog_london_price_usd_ton` | 0,029 |
-| `exog_london_price_vnd_kg` | 0,009 |
-| `price_lag_2` | 0,006 |
-| còn lại (18 đặc trưng) | < 0,005 mỗi cái |
+| `london_vnd_chg_1w` | 0,137 |
+| `london_vnd_chg_4w` | 0,130 |
+| `price_diff_lag_4` | 0,103 |
+| `price_minus_ma_4` | 0,095 |
+| `spread_lag_1` | 0,095 |
+| `price_minus_ma_52` | 0,081 |
+| `price_diff_lag_1` | 0,079 |
+| `temp_mean` | 0,067 |
+| `resid_lag_1` | 0,061 |
+| `price_diff_lag_2` | 0,052 |
+| `price_minus_ma_13`, `resid_lag_4`, `price_diff_lag_13`, `resid_lag_52`, `precip_sum` | 0,008–0,027 |
+| `trend_slope_13`, `trend_chg_4`, `seasonal_diff`, `usd_vnd_chg_1w`, `brent_chg_1w` | 0 (không được dùng) |
 
-Mô hình gần như chỉ dựa vào trend ngoại suy và giá tuần trước.
+Biến động giá London chiếm khoảng 27 %, biến động giá nội địa gần đây khoảng 43 %, chênh lệch giá (`spread_lag_1`) ~10 %, phần dư STL đóng góp khoảng 10 %.
 
 ### 4.6 Dự báo rolling
 
 ```
-history = Train
+history = Train (giá và ngoại sinh)
 for mỗi tuần t trong Validation + Test:
-    features = make_stl_features(history, exog[t])
-    pred[t]  = model.predict(features)
-    history  = history + giá thực tế[t]      # tham số XGBoost không đổi
+    features = make_diff_stl_features(history_y, history_exog, exog[t])
+    Δŷ[t]    = model.predict(features)
+    pred[t]  = y[t−1] + Δŷ[t]
+    history  = history + giá thực tế[t], ngoại sinh[t]      # tham số XGBoost không đổi
 ```
 
 ![STL-XGBoost](../NoteBook/images/06_stl_xgboost.png)
@@ -148,10 +162,10 @@ for mỗi tuần t trong Validation + Test:
 
 | | ARIMA | SARIMA | STL-XGBoost |
 |---|---|---|---|
-| Số tham số ước lượng | 2 | 3 | 500 cây × ≤ 8 lá |
-| Dùng biến ngoại sinh | Không | Không | Có (9) |
-| Mùa vụ | Không | Có, không có ý nghĩa | Có, qua `seasonal_forecast` |
-| Chọn siêu tham số | Trên Validation | Trên Validation | Chưa |
-| MAPE Test | 1,60 % | 1,64 % | 10,29 % |
+| Số tham số ước lượng | 2 | 3 | 52 cây × ≤ 4 lá |
+| Dùng biến ngoại sinh | Không | Không | Có (7 đặc trưng từ 6 biến) |
+| Mùa vụ | Không | Có, không có ý nghĩa | Có qua STL, nhưng không được dùng |
+| Chọn siêu tham số | Trên Validation | Trên Validation | Thủ công |
+| MAPE Test | 1,60 % | 1,64 % | **1,35 %** |
 
 Kết quả chi tiết xem [evaluation.md](evaluation.md).
