@@ -264,17 +264,14 @@ Chạy tuần tự từ cell đầu. SARIMA mất 2–5 phút, STL-XGBoost 1–2
 
 ---
 
-## 9. Nhóm và tiến độ
+## 9. Bảng phân chia công việc
 
-| Mốc           | Nội dung                                                                    | Người làm  |
-| -------------- | ---------------------------------------------------------------------------- | ------------- |
-| 11/2026        | Khởi tạo repo, dữ liệu, EDA, tiền xử lý                               | Tanhlee, Bảo |
-| 03–04/12/2026 | STL, phân tích cú sốc giá, pipeline STL-XGBoost, cơ sở lý thuyết    | Tanhlee       |
-| 06/12/2026     | ARIMA, SARIMA                                                                | Hiệp         |
-| 07/12/2026     | Dọn repo, tách `src/`, so sánh 3 mô hình, README, DOC, báo cáo HTML | Bảo          |
-| 09/12/2026     | Sửa STL-XGBoost sang dự báo mức thay đổi giá, vượt baseline         | Tanhlee       |
-| Tiếp theo     | Dò siêu tham số, kiểm định thống kê, hoàn thiện báo cáo          | Nhóm         |
-
-**Rủi ro chính:** mức cải thiện so với baseline còn nhỏ và Test ngắn, cần kiểm định thêm; kết quả STL-XGBoost có thể lệch nhỏ giữa máy do phiên bản `xgboost` (đã cố định `random_state = 42`, chênh lệch quan sát được khoảng 20 VND/kg MAE).
+| Thành viên | Vai trò / công việc phụ trách |
+| --- | --- |
+| Lê Thế Anh | Leader STL-XGBoost; xây dựng pipeline, phân tích cú sốc giá và hoàn thiện mô hình STL-XGBoost |
+| Phạm Quốc Bảo | Xử lý dữ liệu; tiền xử lý, EDA, dọn repo và tổ chức mã nguồn `src/` |
+| Nguyễn Đức Bình | Xây dựng mô hình ARIMA và SARIMA; làm slide thuyết trình |
+| Nguyễn Hữu Hiệp | Xây dựng mô hình ARIMA và SARIMA; làm tài liệu Word (DOC) |
+| Trần Ngọc Thiện | Đánh giá và so sánh 3 mô hình; làm slide thuyết trình |
 
 <div align="center">
