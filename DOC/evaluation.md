@@ -18,7 +18,7 @@ Thiết lập: dự báo một bước rolling, tham số ước lượng chỉ 
 
 | Mô hình | MAE | RMSE | MAPE |
 |---|---:|---:|---:|
-| **STL-XGBoost** | **2.357** | **2.967** | **2,08 %** |
+| **STL-XGBoost** | **3.120** | **3.796** | **2,77 %** |
 | ARIMA(1,1,0) | 3.347 | 4.510 | 2,98 % |
 | Naive | 3.360 | 4.560 | 2,99 % |
 | SARIMA(1,1,0)(0,0,1,52) | 3.483 | 4.569 | 3,10 % |
@@ -27,10 +27,12 @@ Thiết lập: dự báo một bước rolling, tham số ước lượng chỉ 
 
 | Mô hình | MAE | RMSE | MAPE |
 |---|---:|---:|---:|
-| **STL-XGBoost** | **1.263** | **1.682** | **1,36 %** |
+| **STL-XGBoost** | **1.061** | **1.435** | **1,14 %** |
 | Naive | 1.484 | 1.945 | 1,60 % |
 | ARIMA(1,1,0) | 1.485 | 1.966 | 1,60 % |
 | SARIMA(1,1,0)(0,0,1,52) | 1.519 | 2.046 | 1,64 % |
+
+Kiểm định Diebold-Mariano (STL-XGBoost vs Naive): trên Test đạt `DM = -2,204` (`p = 0,0394` cho RMSE, có ý nghĩa thống kê ở mức 5 %) và `DM = -2,006` (`p = 0,0586` cho MAE). Trên Validation đạt `DM = -1,472` (`p = 0,1470` cho RMSE).
 
 MAE, RMSE theo VND/kg. In đậm: tốt nhất mỗi cột. Số của STL-XGBoost có thể lệch khoảng 20 VND/kg giữa máy do phiên bản `xgboost`.
 

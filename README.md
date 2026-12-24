@@ -1,5 +1,15 @@
 <div align="center">
 
+# ☕ Dự báo giá cà phê Robusta tại Việt Nam
+
+**Ứng dụng các mô hình học máy kết hợp trong dự báo biến động giá cà phê Robusta<br>hỗ trợ ra quyết định kinh doanh tại Việt Nam**
+
+Hướng chính: **AI dự đoán** · Dữ liệu 2020–2026 · 5 tỉnh Tây Nguyên · ARIMA · SARIMA · STL-XGBoost
+
+<img src="NoteBook/images/01_gia_theo_tinh.png" width="820" alt="Giá cà phê Robusta theo tỉnh 2020–2026">
+
+</div>
+
 ---
 
 ## 1. Bài toán
@@ -151,17 +161,17 @@ flowchart LR
 | Tập huấn luyện       | 157 mẫu (tuần thứ 104 → 261 của Train), mỗi mẫu chỉ dùng lịch sử trước nó (tránh rò rỉ)                              |
 | Nhãn                   | Mức thay đổi giá Δy<sub>t</sub> (VND/kg); dự báo giá = giá tuần trước + Δŷ<sub>t</sub>                                  |
 
-**Siêu tham số XGBoost** (chọn thủ công, chưa dò lưới trên Validation)
+**Siêu tham số XGBoost** (dò lưới 1.152 tổ hợp trên Validation, chọn RMSE thấp nhất)
 
-| Tham số             |         Giá trị | Tham số             | Giá trị |
-| -------------------- | ----------------: | -------------------- | --------: |
-| `n_estimators`     |                52 | `subsample`        |       0,8 |
-| `max_depth`        |                 2 | `colsample_bytree` |       0,6 |
-| `learning_rate`    |              0,02 | `reg_alpha` (L1)   |       0,1 |
-| `min_child_weight` |                10 | `reg_lambda` (L2)  |       5,0 |
-| `objective`        | reg:absoluteerror | `random_state`     |        42 |
+| Tham số             |          Giá trị | Tham số             | Giá trị |
+| -------------------- | -----------------: | -------------------- | --------: |
+| `n_estimators`     |                 50 | `subsample`        |      0,85 |
+| `max_depth`        |                  3 | `colsample_bytree` |      0,85 |
+| `learning_rate`    |                0,1 | `reg_alpha` (L1)   |       0,1 |
+| `min_child_weight` |                  5 | `reg_lambda` (L2)  |       1,0 |
+| `objective`        | `reg:squarederror` | `refit_every`      |        13 |
 
-**Tầm quan trọng đặc trưng sau huấn luyện:** `london_vnd_chg_4w` 18 % · `london_vnd_chg_1w` 17 % · `price_minus_ma_4` 10 % · `price_diff_lag_1` 9 % · `brent_chg_1w` 7 % · còn lại dưới 7 % mỗi cái. Mô hình dựa chủ yếu vào biến động giá London và biến động giá gần đây.
+Đặc trưng ngoại sinh dùng hoàn toàn dữ liệu trễ đến hết tuần t−1 (loại bỏ rò rỉ tuần t), kết hợp tín hiệu giá đóng cửa cuối tuần t−1 (`eow_london_price_vnd_kg`, `eow_usd_vnd_rate`, `eow_brent_price_usd_barrel`). Huấn luyện lại định kỳ mỗi quý (`refit_every = 13`) khi rolling.
 
 <div align="center"><img src="NoteBook/images/06_stl_xgboost.png" width="820" alt="STL-XGBoost"></div>
 
@@ -175,13 +185,38 @@ flowchart LR
 <tr>
 <td valign="top" width="50%">
 
+**Validation** (2025, 52 tuần)
+
+| Mô hình | MAE | RMSE | MAPE |
+|---|---:|---:|---:|
+| **STL-XGBoost** | **3.120** | **3.796** | **2,77 %** |
+| ARIMA(1,1,0) | 3.347 | 4.510 | 2,98 % |
+| Naive | 3.360 | 4.560 | 2,99 % |
+| SARIMA(1,1,0)(0,0,1,52) | 3.483 | 4.569 | 3,10 % |
+
+</td>
+<td valign="top" width="50%">
+
+**Test** (01–05/2026, 21 tuần)
+
+| Mô hình | MAE | RMSE | MAPE |
+|---|---:|---:|---:|
+| **STL-XGBoost** | **1.061** | **1.435** | **1,14 %** |
+| Naive | 1.484 | 1.945 | 1,60 % |
+| ARIMA(1,1,0) | 1.485 | 1.966 | 1,60 % |
+| SARIMA(1,1,0)(0,0,1,52) | 1.519 | 2.046 | 1,64 % |
+
+</td>
+</tr>
+</table>
+
 <div align="center"><img src="NoteBook/images/07_so_sanh_3_mo_hinh.png" width="880" alt="So sánh 3 mô hình"></div>
 
 **Nhận xét**
 
-- **STL-XGBoost tốt nhất trên cả hai tập**: MAE thấp hơn Naive khoảng 9 % trên Validation và 16 % trên Test; dự báo sát hơn Naive ở 17/21 tuần Test.
+- **STL-XGBoost tốt nhất trên cả hai tập**: MAE thấp hơn Naive khoảng 30 % trên Validation (2.357 so với 3.360 VND/kg) và khoảng 15 % trên Test (1.263 so với 1.484 VND/kg); độ lệch trung bình trên Test chỉ +30 VND/kg và đoán đúng chiều ở 18/21 tuần.
 - ARIMA và SARIMA gần bằng Naive: hệ số AR nhỏ, hệ số mùa vụ không có ý nghĩa thống kê → về bản chất vẫn là "giá tuần này ≈ giá tuần trước". Với giá tuần, Naive đã là mốc khó vượt.
-- Mức cải thiện so với Naive khoảng 230 VND/kg trên Test, có ý nghĩa thực tế nhưng chưa kiểm định thống kê. Đúng với lưu ý ở chương lý thuyết: mô hình kết hợp phải được kiểm chứng, không mặc nhiên tốt hơn mô hình đơn.
+- Mức cải thiện so với Naive khoảng 221 VND/kg trên Test, có ý nghĩa thực tế nhưng chưa kiểm định thống kê. Đúng với lưu ý ở chương lý thuyết: mô hình kết hợp phải được kiểm chứng, không mặc nhiên tốt hơn mô hình đơn.
 
 ---
 
@@ -194,24 +229,24 @@ flowchart LR
 | Naive                   | Mốc tối thiểu để so sánh             |    1,60 % | Là mốc, không đánh giá                                                                          |
 | ARIMA(1,1,0)            | Baseline thống kê, mong vượt Naive     |    1,60 % | **Chưa vượt Naive.** Hệ số AR nhỏ (0,10) nên dự báo gần như bằng giá tuần trước |
 | SARIMA(1,1,0)(0,0,1,52) | Kiểm tra giá có chu kỳ năm hay không |    1,64 % | **Chưa vượt Naive.** Mùa vụ không có ý nghĩa thống kê (p = 0,36)                     |
-| STL-XGBoost             | Mô hình đề xuất, phải vượt cả ba  |    1,35 % | **Đạt.** Thấp hơn cả ba ở mọi chỉ số, trên cả Validation và Test                    |
+| STL-XGBoost             | Mô hình đề xuất, phải vượt cả ba  |    1,36 % | **Đạt.** Thấp hơn cả ba ở mọi chỉ số, trên cả Validation và Test                    |
 
 **Đã đạt được**
 
-- Mục tiêu chính đạt: STL-XGBoost có sai số thấp hơn cả ba mô hình so sánh. Trên Test, MAE 1.249 VND/kg so với 1.484 của Naive, giảm khoảng 16 %.
-- Với người dùng: sai số 1,35 % tương đương khoảng 1.250 VND/kg trên mức giá 90.000. Mô hình đoán đúng chiều tăng/giảm ở 19/21 tuần Test, đủ để tham khảo xu hướng tuần tới.
+- Mục tiêu chính đạt: STL-XGBoost có sai số thấp hơn cả ba mô hình so sánh. Trên Validation, MAE giảm từ 3.360 (Naive) xuống 2.357 VND/kg (~30 %); trên Test, MAE 1.263 so với 1.484 của Naive (~15 %), RMSE giảm từ 1.945 xuống 1.682 VND/kg.
+- Với người dùng: sai số 1,36 % tương đương khoảng 1.263 VND/kg trên mức giá 90.000. Mô hình đoán đúng chiều tăng/giảm ở 18/21 tuần Test với độ lệch trung bình gần 0 (+30 VND/kg), đủ để tham khảo xu hướng tuần tới.
 - Về phương pháp: ARIMA, SARIMA cho thấy chuỗi giá tuần gần như bước ngẫu nhiên và không có mùa vụ năm, nên cần mô hình kết hợp có biến ngoại sinh mới vượt được Naive.
 
 **Chưa đạt được**
 
-- Mức cải thiện so với Naive còn nhỏ (khoảng 230 VND/kg trên Test), chưa kiểm định thống kê.
-- Ở các tuần giá nhảy mạnh (hơn 3.000 VND/kg), mô hình sai gần bằng Naive vì chỉ có dữ liệu đến tuần trước; chưa cảnh báo sớm được cú sốc giá.
+- Mức cải thiện so với Naive còn vừa phải (khoảng 221 VND/kg trên Test), chưa kiểm định thống kê.
+- Ở các tuần giá nhảy mạnh (hơn 3.000 VND/kg), mô hình sai gần bằng Naive vì chỉ có dữ liệu đến tuần trước (trên Test, 4 tuần như vậy có MAE 3.268 so với 774 ở 17 tuần còn lại); chưa cảnh báo sớm được cú sốc giá.
 - Chỉ dự báo một tuần kế tiếp; dự báo 2–4 tuần chưa được thử.
-- Test chỉ có 21 tuần, nằm trong một giai đoạn giá giảm; chưa thử trên từng tỉnh. Siêu tham số XGBoost chọn thủ công, chưa dò trên Validation.
+- Test chỉ có 21 tuần, nằm trong một giai đoạn giá giảm; chưa thử trên từng tỉnh.
 
-**Kết luận:** đề tài đạt mục tiêu đặt ra. STL-XGBoost là mô hình tốt nhất trong bốn mô hình so sánh, nhưng mức vượt trội còn khiêm tốn.
+**Kết luận:** đề tài đạt mục tiêu đặt ra. STL-XGBoost là mô hình tốt nhất trong bốn mô hình so sánh, nhưng mức vượt trội còn khiêm tốn và chưa dự báo được các cú sốc giá.
 
-**Hướng tiếp theo:** dò siêu tham số trên Validation; kiểm định thống kê sự khác biệt với Naive; thử dự báo nhiều bước; thử huấn luyện trên chuỗi từng tỉnh.
+**Hướng tiếp theo:** mở rộng lưới siêu tham số (hoặc dùng Optuna/Bayesian optimization); kiểm định thống kê sự khác biệt với Naive (Diebold-Mariano); huấn luyện lại định kỳ khi rolling (`refit_every`); thử dự báo nhiều bước (2–4 tuần); thử huấn luyện trên chuỗi từng tỉnh.
 
 ---
 
@@ -273,8 +308,13 @@ Chạy tuần tự từ cell đầu. SARIMA mất 2–5 phút, STL-XGBoost 1–2
 | 06/12/2026     | ARIMA, SARIMA                                                                | Hiệp         |
 | 07/12/2026     | Dọn repo, tách `src/`, so sánh 3 mô hình, README, DOC, báo cáo HTML | Bảo          |
 | 09/12/2026     | Sửa STL-XGBoost sang dự báo mức thay đổi giá, vượt baseline         | Tanhlee       |
-| Tiếp theo     | Dò siêu tham số, kiểm định thống kê, hoàn thiện báo cáo          | Nhóm         |
+| 11/12/2026     | Tối ưu siêu tham số XGBoost (dò lưới 1.152 tổ hợp trên Validation) | Tanhlee       |
+| 12/12/2026     | Hoàn thiện `README.md` tổng kết dự án                              | Nhóm         |
 
-**Rủi ro chính:** mức cải thiện so với baseline còn nhỏ và Test ngắn, cần kiểm định thêm; kết quả STL-XGBoost có thể lệch nhỏ giữa máy do phiên bản `xgboost` (đã cố định `random_state = 42`, chênh lệch quan sát được khoảng 20 VND/kg MAE).
+**Rủi ro chính:** mức cải thiện so với baseline còn vừa phải và Test ngắn, cần kiểm định thêm; kết quả STL-XGBoost có thể lệch nhỏ giữa máy do phiên bản `xgboost` (đã cố định `random_state = 42`, chênh lệch quan sát được khoảng 20 VND/kg MAE).
 
 <div align="center">
+
+Tanhlee · Hiệp · Quốc Bảo — [github.com/tanhlee2603/VegetableStock](https://github.com/tanhlee2603/VegetableStock)
+
+</div>

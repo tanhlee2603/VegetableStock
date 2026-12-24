@@ -162,10 +162,10 @@ for mỗi tuần t trong Validation + Test:
 
 | | ARIMA | SARIMA | STL-XGBoost |
 |---|---|---|---|
-| Số tham số ước lượng | 2 | 3 | 52 cây × ≤ 4 lá |
-| Dùng biến ngoại sinh | Không | Không | Có (7 đặc trưng từ 6 biến) |
-| Mùa vụ | Không | Có, không có ý nghĩa | Có qua STL, nhưng không được dùng |
-| Chọn siêu tham số | Trên Validation | Trên Validation | Thủ công |
-| MAPE Test | 1,60 % | 1,64 % | **1,35 %** |
+| Số tham số ước lượng | 2 | 3 | 50 cây × ≤ 8 lá (`refit_every=13`) |
+| Dùng biến ngoại sinh | Không | Không | Có (12 đặc trưng trễ t−1 + cuối tuần t−1) |
+| Mùa vụ | Không | Có, không có ý nghĩa | Có qua STL |
+| Chọn siêu tham số | Trên Validation | Trên Validation | Dò lưới trên Validation |
+| MAPE Test | 1,60 % | 1,64 % | **1,14 %** |
 
 Kết quả chi tiết xem [evaluation.md](evaluation.md).

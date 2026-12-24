@@ -21,6 +21,11 @@ EXOG_COLUMNS = [
     "temperature_2m_mean",
     "precipitation_sum",
 ]
+EOW_COLUMNS = [
+    "london_price_vnd_kg",
+    "usd_vnd_rate",
+    "brent_price_usd_barrel",
+]
 
 REQUIRED_COLUMNS = {
     "date", "split", "province", "commodity", TARGET_COLUMN,
@@ -143,7 +148,7 @@ def drop_duplicates(df):
 
 
 # ---------- 5. Chuẩn hóa chuỗi thời gian ----------
-def to_weekly(df, target_col=TARGET_COLUMN, exog_cols=EXOG_COLUMNS, freq="W-FRI", limit=2):
+def to_weekly(df, target_col=TARGET_COLUMN, exog_cols=EXOG_COLUMNS, freq="W-FRI", limit=2, eow_cols=None):
     """Trung bình các tỉnh theo ngày, resample sang tuần, nội suy khoảng trống ngắn."""
     daily = (
         df.groupby("date")
@@ -156,6 +161,12 @@ def to_weekly(df, target_col=TARGET_COLUMN, exog_cols=EXOG_COLUMNS, freq="W-FRI"
 
     # Loại các tuần còn thiếu dữ liệu sau khi chỉ nội suy khoảng trống ngắn
     weekly = weekly.dropna(subset=[target_col])
+
+    if eow_cols:
+        eow = daily[list(eow_cols)].resample(freq).last().reindex(weekly.index).ffill()
+        for col in eow_cols:
+            weekly[f"eow_{col}"] = eow[col]
+
     return weekly
 
 
