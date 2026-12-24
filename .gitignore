@@ -42,7 +42,8 @@ desktop.ini
 *.log
 
 # ==============================
-# Temporary files
+# Temporary / Generated outputs
 # ==============================
 *.tmp
 *.bak
+NoteBook/arima_sarima_*.csv

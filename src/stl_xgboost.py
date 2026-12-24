@@ -21,92 +21,8 @@ def _decompose_stl(y_history, period=52):
     )
 
 
-def make_stl_features(y_history, exog_row, period=52):
-    """Tạo vector đặc trưng cho một thời điểm, chỉ dùng lịch sử trước thời điểm dự báo."""
-    y, trend, seasonal, resid = _decompose_stl(y_history, period=period)
-
-    # Ngoại suy trend tuyến tính từ 13 điểm cuối của thành phần trend
-    n_trend = min(13, len(trend))
-    x = np.arange(n_trend)
-    slope, intercept = np.polyfit(x, trend[-n_trend:], 1)
-    trend_next = intercept + slope * n_trend
-
-    features = {
-        "trend_forecast": trend_next,
-        "seasonal_forecast": seasonal[-period],
-        "resid_lag_1": resid[-1],
-        "resid_lag_4": resid[-4],
-        "resid_lag_52": resid[-52],
-    }
-
-    for lag in [1, 2, 4, 13, 26, 52]:
-        features[f"price_lag_{lag}"] = y.iloc[-lag]
-
-    for window in [4, 13, 52]:
-        features[f"price_roll_mean_{window}"] = y.iloc[-window:].mean()
-
-    for col, value in exog_row.items():
-        features[f"exog_{col}"] = float(value)
-
-    return features
-
-
-def build_causal_dataset(y_series, exog_df, start_pos=104, period=52, target_col=TARGET_COLUMN):
-    """Xây tập (X, y) trong đó đặc trưng tại vị trí pos chỉ dùng dữ liệu trước pos."""
-    X_rows, y_values, dates = [], [], []
-
-    for pos in range(start_pos, len(y_series)):
-        history = y_series.iloc[:pos]
-        exog_row = exog_df.iloc[pos]
-        features = make_stl_features(history, exog_row, period=period)
-
-        X_rows.append(features)
-        y_values.append(y_series.iloc[pos])
-        dates.append(y_series.index[pos])
-
-    X = pd.DataFrame(X_rows, index=dates)
-    y = pd.Series(y_values, index=dates, name=target_col)
-    return X, y
-
-
-def build_stl_xgb_model(**overrides):
-    """Cấu hình XGBoost dùng trong đề tài; có thể ghi đè tham số qua overrides."""
-    params = dict(
-        n_estimators=500,
-        max_depth=3,
-        learning_rate=0.03,
-        subsample=0.85,
-        colsample_bytree=0.85,
-        reg_alpha=0.1,
-        reg_lambda=1.0,
-        objective="reg:squarederror",
-        random_state=42,
-        n_jobs=-1,
-    )
-    params.update(overrides)
-    return XGBRegressor(**params)
-
-
-def predict_stl_xgb_rolling(model, history_y, future_df, exog_columns, period=52, target_col=TARGET_COLUMN):
-    """Dự báo một bước theo kiểu rolling: sau mỗi bước, giá thực tế được thêm vào lịch sử."""
-    history = history_y.copy()
-    predictions = []
-
-    for timestamp, row in future_df.iterrows():
-        exog_row = row[exog_columns]
-        features = make_stl_features(history, exog_row, period=period)
-        X_one = pd.DataFrame([features])
-        pred = float(model.predict(X_one)[0])
-        predictions.append(pred)
-
-        # Rolling one-step: giá thực tế được quan sát sau dự báo
-        history.loc[timestamp] = row[target_col]
-
-    return pd.Series(predictions, index=future_df.index, name="STL-XGBoost")
-
-
-def make_diff_stl_features(y_history, exog_history, exog_row, period=52):
-    """Đặc trưng dừng cho dự báo sai phân giá Δy_t = y_t - y_{t-1}."""
+def make_diff_stl_features(y_history, exog_history, period=52):
+    """Đặc trưng dừng và nhân quả (chỉ dùng dữ liệu đến hết tuần t-1) cho Δy_t = y_t - y_{t-1}."""
     y, trend, seasonal, resid = _decompose_stl(y_history, period=period)
 
     n_trend = min(13, len(trend))
@@ -128,27 +44,41 @@ def make_diff_stl_features(y_history, exog_history, exog_row, period=52):
     for window in [4, 13, 52]:
         features[f"price_minus_ma_{window}"] = float(y.iloc[-1] - y.iloc[-window:].mean())
 
-    prev_exog = exog_history.iloc[-1]
-    features["london_vnd_chg_1w"] = float(exog_row["london_price_vnd_kg"] - prev_exog["london_price_vnd_kg"])
-    features["london_vnd_chg_4w"] = (
-        float(exog_row["london_price_vnd_kg"] - exog_history["london_price_vnd_kg"].iloc[-4])
-        if len(exog_history) >= 4
-        else 0.0
-    )
-    features["usd_vnd_chg_1w"] = float(exog_row["usd_vnd_rate"] - prev_exog["usd_vnd_rate"])
-    features["brent_chg_1w"] = float(exog_row["brent_price_usd_barrel"] - prev_exog["brent_price_usd_barrel"])
-    features["spread_lag_1"] = float(y.iloc[-1] - prev_exog["london_price_vnd_kg"])
-    features["temp_mean"] = float(exog_row["temperature_2m_mean"])
-    features["precip_sum"] = float(exog_row["precipitation_sum"])
+    prev = exog_history.iloc[-1]
+    prev2 = exog_history.iloc[-2] if len(exog_history) >= 2 else prev
+    prev5 = exog_history.iloc[-5] if len(exog_history) >= 5 else exog_history.iloc[0]
+
+    features["london_vnd_chg_1w_lag1"] = float(prev["london_price_vnd_kg"] - prev2["london_price_vnd_kg"])
+    features["london_vnd_chg_4w_lag1"] = float(prev["london_price_vnd_kg"] - prev5["london_price_vnd_kg"])
+    features["usd_vnd_chg_1w_lag1"] = float(prev["usd_vnd_rate"] - prev2["usd_vnd_rate"])
+    features["brent_chg_1w_lag1"] = float(prev["brent_price_usd_barrel"] - prev2["brent_price_usd_barrel"])
+    features["spread_lag_1"] = float(y.iloc[-1] - prev["london_price_vnd_kg"])
+    features["temp_mean_lag1"] = float(prev["temperature_2m_mean"])
+    features["precip_sum_lag1"] = float(prev["precipitation_sum"])
+
+    if "eow_london_price_vnd_kg" in exog_history.columns:
+        features["london_eow_minus_mean_lag1"] = float(
+            prev["eow_london_price_vnd_kg"] - prev["london_price_vnd_kg"]
+        )
+        features["london_eow_chg_1w_lag1"] = float(
+            prev["eow_london_price_vnd_kg"] - prev2["eow_london_price_vnd_kg"]
+        )
+        features["spread_eow_lag1"] = float(y.iloc[-1] - prev["eow_london_price_vnd_kg"])
+    if "eow_usd_vnd_rate" in exog_history.columns:
+        features["usd_eow_minus_mean_lag1"] = float(prev["eow_usd_vnd_rate"] - prev["usd_vnd_rate"])
+    if "eow_brent_price_usd_barrel" in exog_history.columns:
+        features["brent_eow_minus_mean_lag1"] = float(
+            prev["eow_brent_price_usd_barrel"] - prev["brent_price_usd_barrel"]
+        )
     return features
 
 
 def build_diff_causal_dataset(y_series, exog_df, start_pos=104, period=52):
-    """Xây tập (X, Δy) nhân quả tại vị trí pos."""
+    """Xây tập (X, Δy) nhân quả tại vị trí pos (chỉ dùng dữ liệu trước pos)."""
     X_rows, dy_values, dates = [], [], []
     for pos in range(start_pos, len(y_series)):
         features = make_diff_stl_features(
-            y_series.iloc[:pos], exog_df.iloc[:pos], exog_df.iloc[pos], period=period
+            y_series.iloc[:pos], exog_df.iloc[:pos], period=period
         )
         X_rows.append(features)
         dy_values.append(float(y_series.iloc[pos] - y_series.iloc[pos - 1]))
@@ -157,14 +87,14 @@ def build_diff_causal_dataset(y_series, exog_df, start_pos=104, period=52):
 
 
 def build_diff_stl_xgb_model(**overrides):
-    """XGBoost tinh chỉnh cho Δy_t qua dò lưới trên Validation (RMSE thấp nhất)."""
+    """XGBoost tinh chỉnh cho Δy_t nhân quả qua dò lưới trên Validation (RMSE thấp nhất)."""
     params = dict(
-        n_estimators=30,
+        n_estimators=50,
         max_depth=3,
         min_child_weight=5,
         learning_rate=0.1,
         subsample=0.85,
-        colsample_bytree=0.6,
+        colsample_bytree=0.85,
         reg_alpha=0.1,
         reg_lambda=1.0,
         objective="reg:squarederror",
@@ -186,24 +116,39 @@ def predict_diff_stl_xgb_rolling(
     refit_every=None,
     start_pos=104,
 ):
-    """Dự báo rolling Δy_t rồi cộng vào giá tuần trước; tùy chọn refit định kỳ."""
+    """Dự báo rolling Δy_t (chỉ dùng ngoại sinh đến t-1) rồi cộng vào giá tuần trước."""
     hist_y = history_y.copy()
     hist_exog = history_exog[exog_columns].copy()
     active_model = model
     predictions = []
 
+    # Tích lũy đặc trưng theo từng bước để refit_every không phải chạy lại STL từ đầu
+    X_hist, dy_hist = (
+        build_diff_causal_dataset(hist_y, hist_exog, start_pos=start_pos, period=period)
+        if refit_every
+        else (None, None)
+    )
+    new_rows, new_dys, new_dates = [], [], []
+
     for step, (timestamp, row) in enumerate(future_df.iterrows()):
         if refit_every and step > 0 and step % refit_every == 0:
-            X_hist, dy_hist = build_diff_causal_dataset(hist_y, hist_exog, start_pos=start_pos, period=period)
+            X_full = pd.concat([X_hist, pd.DataFrame(new_rows, index=new_dates)])
+            dy_full = pd.concat([dy_hist, pd.Series(new_dys, index=new_dates, name="delta_y")])
             active_model = build_diff_stl_xgb_model()
-            active_model.fit(X_hist, dy_hist)
+            active_model.fit(X_full, dy_full)
 
-        exog_row = row[exog_columns]
-        features = make_diff_stl_features(hist_y, hist_exog, exog_row, period=period)
+        features = make_diff_stl_features(hist_y, hist_exog, period=period)
         pred_dy = float(active_model.predict(pd.DataFrame([features]))[0])
-        predictions.append(float(hist_y.iloc[-1]) + pred_dy)
+        prev_y = float(hist_y.iloc[-1])
+        predictions.append(prev_y + pred_dy)
 
-        hist_y.loc[timestamp] = row[target_col]
-        hist_exog.loc[timestamp] = exog_row
+        actual_y = float(row[target_col])
+        if refit_every:
+            new_rows.append(features)
+            new_dys.append(actual_y - prev_y)
+            new_dates.append(timestamp)
+
+        hist_y.loc[timestamp] = actual_y
+        hist_exog.loc[timestamp] = row[exog_columns]
 
     return pd.Series(predictions, index=future_df.index, name="STL-XGBoost-Diff")
